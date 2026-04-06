@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Vote for Lincoln – Three Card Monte</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: #05050f;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 16px;
+    }
+
+    #game-wrap {
+      background: #0a0a1a;
+      border-radius: 20px;
+      padding: 20px 16px 26px;
+      text-align: center;
+      width: 100%;
+      max-width: 420px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,40,0.7);
+    }
+
+    #game-wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, #1a1a4a 0%, #0a0a1a 70%);
+      z-index: 0;
+    }
+
+    .content { position: relative; z-index: 1; }
+
+    .campaign-title {
+      font-size: clamp(16px, 4.5vw, 22px);
+      font-weight: 600;
+      color: #c0c8e0;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+    }
+
+    .slogan {
+      font-size: clamp(10px, 2.8vw, 13px);
+      color: #7a8ab0;
+      margin-top: 4px;
+      font-style: italic;
+      letter-spacing: 1px;
+      transition: opacity 0.4s;
+      min-height: 18px;
+    }
+
+    .divider { width: 50px; height: 1px; background: #2a3a6a; margin: 9px auto; }
+
+    .score-bar {
+      display: flex;
+      justify-content: center;
+      gap: clamp(18px, 6vw, 36px);
+      margin: 7px 0 9px;
+    }
+
+    .score-item { text-align: center; }
+    .score-label { font-size: clamp(9px, 2.2vw, 11px); color: #5a6a90; letter-spacing: 1px; text-transform: uppercase; }
+    .score-val { font-size: clamp(18px, 5.5vw, 24px); font-weight: 600; color: #a0b4e0; }
+    .score-val.wins { color: #4a9eff; }
+    .score-val.losses { color: #d04060; }
+    .score-val.streak { color: #c0c060; }
+
+    .level-bar-wrap { margin: 3px auto 10px; max-width: 290px; padding: 0 4px; }
+
+    .level-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(9px, 2.4vw, 11px);
+      color: #5a6a90;
+      margin-bottom: 5px;
+    }
+
+    .level-bar-bg { height: 5px; background: #1a1a3a; border-radius: 3px; overflow: hidden; }
+    .level-bar-fill { height: 100%; background: linear-gradient(90deg, #1a4a9a, #4a9eff); border-radius: 3px; transition: width 0.5s ease; }
+
+    #card-arena {
+      position: relative;
+      width: 100%;
+      margin: 0 auto 12px;
+    }
+
+    .card {
+      position: absolute;
+      border-radius: 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .card-back {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      background: linear-gradient(150deg, #1e2d70 0%, #0d1540 100%);
+      border: 2px solid #3a4a8a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .card:active .card-back { border-color: #7a9aee; }
+
+    .card-back-inner {
+      border: 1.5px solid #2a3a70;
+      border-radius: 6px;
+      background: repeating-linear-gradient(45deg, #1a2560, #1a2560 3px, #162050 3px, #162050 6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 80%;
+      height: 85%;
+    }
+
+    .card-back-diamond {
+      width: 18px;
+      height: 18px;
+      background: #2a3a80;
+      transform: rotate(45deg);
+      border: 1px solid #3a5aaa;
+    }
+
+    .card-face {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      position: absolute;
+      top: 0; left: 0;
+    }
+
+    .card-face.ace-card { background: #f0f0f0; border: 2.5px solid #888; }
+    .card-face.queen-card { background: #fff0f0; border: 2.5px solid #c03040; }
+
+    .card-face .corner {
+      position: absolute;
+      font-weight: 700;
+      line-height: 1.1;
+      text-align: center;
+    }
+
+    .card-face.ace-card .corner { color: #111; }
+    .card-face.queen-card .corner { color: #c03040; }
+    .corner.tl { top: 5px; left: 7px; }
+    .corner.br { bottom: 5px; right: 7px; transform: rotate(180deg); }
+
+    .card-center { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .card-rank { font-weight: 700; line-height: 1; }
+    .card-suit { line-height: 1; }
+    .ace-card .card-rank, .ace-card .card-suit { color: #111; }
+    .queen-card .card-rank, .queen-card .card-suit { color: #c03040; }
+
+    .card-face.reveal-win { background: linear-gradient(135deg, #0d2a50, #0a1a3a); border: 2.5px solid #4a9eff; }
+    .card-face.reveal-lose { background: linear-gradient(135deg, #2a0d18, #1a0a10); border: 2.5px solid #d04060; }
+    .reveal-icon { line-height: 1; }
+    .card-label { font-size: clamp(9px, 2.5vw, 11px); letter-spacing: 1px; text-transform: uppercase; margin-top: 5px; }
+    .reveal-win .card-label { color: #4a9eff; }
+    .reveal-lose .card-label { color: #d04060; }
+
+    .countdown-ring { position: relative; width: 50px; height: 50px; margin: 0 auto 5px; }
+    .countdown-ring svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+    .countdown-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; color: #4a9eff; }
+
+    .msg-area { min-height: 56px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; padding: 0 8px; }
+    .msg-main { font-size: clamp(13px, 4vw, 17px); font-weight: 600; color: #c0c8e0; }
+    .msg-sub { font-size: clamp(10px, 3vw, 13px); color: #7a8ab0; font-style: italic; }
+
+    .btn-row { display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; padding: 0 4px; }
+
+    .btn {
+      padding: clamp(9px, 2.5vw, 11px) clamp(16px, 4.5vw, 22px);
+      border-radius: 9px;
+      font-size: clamp(12px, 3.5vw, 14px);
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      border: none;
+      touch-action: manipulation;
+      min-height: 46px;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: #1a3a80; color: #a0c0ff; border: 1.5px solid #3a6aaa; }
+    .btn-primary:hover { background: #1e4a9a; }
+    .btn-silver { background: #252535; color: #a0a8c0; border: 1.5px solid #4a4a6a; }
+    .btn-silver:hover { background: #2e2e48; }
+
+    .footer {
+      margin-top: 18px;
+      font-size: 11px;
+      color: #2a3a5a;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+<div id="game-wrap">
+  <div class="content">
+    <div class="campaign-title">Vote for Lincoln</div>
+    <div class="slogan" id="slogan-display">he's all aces</div>
+    <div class="divider"></div>
+
+    <div class="score-bar">
+      <div class="score-item">
+        <div class="score-label">Wins</div>
+        <div class="score-val wins" id="wins-el">0</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Streak</div>
+        <div class="score-val streak" id="streak-el">0</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Losses</div>
+        <div class="score-val losses" id="losses-el">0</div>
+      </div>
+    </div>
+
+    <div class="level-bar-wrap">
+      <div class="level-info">
+        <span id="level-label">Level 1 — Rookie</span>
+        <span id="level-next">3 wins to next level</span>
+      </div>
+      <div class="level-bar-bg">
+        <div class="level-bar-fill" id="level-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div id="card-arena"></div>
+
+    <div class="msg-area" id="msg-area">
+      <div class="msg-main">Find the Ace of Spades!</div>
+      <div class="msg-sub">Can you spot it before the shuffle?</div>
+    </div>
+
+    <div class="btn-row" id="btn-row">
+      <button class="btn btn-primary" onclick="startGame()">Deal Cards &#9654;</button>
+    </div>
+
+    <div class="footer">♠ Lincoln for Student Council ♠</div>
+  </div>
+</div>
+
+<script>
+  const slogans = [
+    "he's all aces",
+    "shuffle things up — vote for Lincoln",
+    "play your cards right — vote for Lincoln"
+  ];
+  let sloganIdx = 0;
+  setInterval(() => {
+    sloganIdx = (sloganIdx + 1) % slogans.length;
+    const el = document.getElementById('slogan-display');
+    el.style.opacity = 0;
+    setTimeout(() => { el.textContent = slogans[sloganIdx]; el.style.opacity = 1; }, 400);
+  }, 4000);
+
+  const LEVELS = [
+    { name: 'Rookie',        winsNeeded: 0,  shuffles: 3,  speed: 680, arcs: 1, fakeouts: false },
+    { name: 'Dealer',        winsNeeded: 3,  shuffles: 4,  speed: 560, arcs: 1, fakeouts: false },
+    { name: 'Sharp',         winsNeeded: 7,  shuffles: 5,  speed: 440, arcs: 1, fakeouts: true  },
+    { name: 'Card Shark',    winsNeeded: 12, shuffles: 7,  speed: 330, arcs: 2, fakeouts: true  },
+    { name: 'Hustler',       winsNeeded: 18, shuffles: 9,  speed: 240, arcs: 2, fakeouts: true  },
+    { name: "Lincoln's Ace", winsNeeded: 25, shuffles: 11, speed: 180, arcs: 2, fakeouts: true  }
+  ];
+
+  const CARD_DEFS = [
+    { rank: 'A', suit: '♠', cls: 'ace-card' },
+    { rank: 'Q', suit: '♥', cls: 'queen-card' },
+    { rank: 'Q', suit: '♦', cls: 'queen-card' }
+  ];
+
+  let wins = 0, losses = 0, streak = 0;
+  let logicalOrder = [0, 1, 2];
+  let cardEls = [];
+  let gameState = 'idle';
+  let POSITIONS = [0, 0, 0];
+  let CARD_W = 82, CARD_H = 127;
+
+  function getCardSize() {
+    const wrap = document.getElementById('game-wrap');
+    const w = wrap ? wrap.offsetWidth : 360;
+    const availW = w - 28;
+    const cardW = Math.min(95, Math.floor(availW / 3.6));
+    const cardH = Math.floor(cardW * 1.55);
+    return { cardW, cardH };
+  }
+
+  function getPositions(cardW) {
+    const wrap = document.getElementById('game-wrap');
+    const w = wrap ? wrap.offsetWidth - 28 : 332;
+    const gap = Math.floor((w - cardW * 3) / 2);
+    const start = Math.floor((w - cardW * 3 - gap * 2) / 2);
+    return [start, start + cardW + gap, start + (cardW + gap) * 2];
+  }
+
+  function refreshLayout() {
+    const s = getCardSize();
+    CARD_W = s.cardW; CARD_H = s.cardH;
+    POSITIONS = getPositions(CARD_W);
+    const arena = document.getElementById('card-arena');
+    arena.style.height = (CARD_H + 90) + 'px';
+  }
+
+  function getLevel() {
+    let lv = 0;
+    for (let i = 0; i < LEVELS.length; i++) { if (wins >= LEVELS[i].winsNeeded) lv = i; }
+    return lv;
+  }
+
+  function updateLevelBar() {
+    const lv = getLevel();
+    const cfg = LEVELS[lv];
+    const next = LEVELS[lv + 1];
+    document.getElementById('level-label').textContent = 'Level ' + (lv + 1) + ' — ' + cfg.name;
+    const bar = document.getElementById('level-bar');
+    if (next) {
+      const pct = Math.min(100, Math.round((wins - cfg.winsNeeded) / (next.winsNeeded - cfg.winsNeeded) * 100));
+      bar.style.width = pct + '%';
+      const d = next.winsNeeded - wins;
+      document.getElementById('level-next').textContent = d + ' win' + (d !== 1 ? 's' : '') + ' to ' + next.name;
+    } else {
+      bar.style.width = '100%';
+      document.getElementById('level-next').textContent = 'Max level!';
+    }
+  }
+
+  function buildArena(mode, pickedPos) {
+    refreshLayout();
+    const arena = document.getElementById('card-arena');
+    arena.innerHTML = '';
+    cardEls = [];
+    const topOffset = Math.floor((arena.offsetHeight - CARD_H) / 2);
+
+    for (let i = 0; i < 3; i++) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.width = CARD_W + 'px';
+      card.style.height = CARD_H + 'px';
+      card.style.left = POSITIONS[i] + 'px';
+      card.style.top = topOffset + 'px';
+      card.style.zIndex = 5;
+      card.dataset.pos = i;
+
+      if (mode === 'back') {
+        const back = document.createElement('div');
+        back.className = 'card-back';
+        const inn = document.createElement('div');
+        inn.className = 'card-back-inner';
+        const dia = document.createElement('div');
+        dia.className = 'card-back-diamond';
+        inn.appendChild(dia);
+        back.appendChild(inn);
+        card.appendChild(back);
+      } else {
+        const logical = logicalOrder[i];
+        const def = CARD_DEFS[logical];
+        const cornerFs = Math.max(9, Math.floor(CARD_W * 0.13));
+        const rankFs = Math.max(16, Math.floor(CARD_W * 0.27));
+        const suitFs = Math.max(22, Math.floor(CARD_W * 0.37));
+
+        if (mode === 'result' && i === pickedPos) {
+          const f = document.createElement('div');
+          f.className = 'card-face ' + (logical === 0 ? 'reveal-win' : 'reveal-lose');
+          const iconFs = Math.max(22, Math.floor(CARD_W * 0.34));
+          f.innerHTML = '<div class="reveal-icon" style="font-size:' + iconFs + 'px">' + (logical === 0 ? '♠' : '✖') + '</div><div class="card-label">' + (logical === 0 ? 'Ace!' : 'Nope') + '</div>';
+          card.appendChild(f);
+        } else {
+          const f = document.createElement('div');
+          f.className = 'card-face ' + def.cls;
+          f.innerHTML =
+            '<div class="corner tl" style="font-size:' + cornerFs + 'px">' + def.rank + '<br>' + def.suit + '</div>' +
+            '<div class="card-center"><div class="card-rank" style="font-size:' + rankFs + 'px">' + def.rank + '</div><div class="card-suit" style="font-size:' + suitFs + 'px">' + def.suit + '</div></div>' +
+            '<div class="corner br" style="font-size:' + cornerFs + 'px">' + def.rank + '<br>' + def.suit + '</div>';
+          card.appendChild(f);
+        }
+      }
+
+      if (mode === 'back' && gameState === 'pick') {
+        card.addEventListener('click', onPick);
+        card.addEventListener('touchend', function(e) { e.preventDefault(); onPick(e); }, { passive: false });
+      }
+
+      arena.appendChild(card);
+      cardEls.push(card);
+    }
+  }
+
+  function setMsg(main, sub) {
+    const area = document.getElementById('msg-area');
+    area.innerHTML = '<div class="msg-main">' + main + '</div><div class="msg-sub">' + sub + '</div>';
+  }
+
+  function setBtns(html) {
+    document.getElementById('btn-row').innerHTML = html;
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function startGame() {
+    const acePos = Math.floor(Math.random() * 3);
+    if (acePos === 0) logicalOrder = [0, 1, 2];
+    else if (acePos === 1) logicalOrder = [1, 0, 2];
+    else logicalOrder = [1, 2, 0];
+
+    gameState = 'show';
+    buildArena('show');
+    setBtns('');
+    updateLevelBar();
+    await showCountdown(3);
+    await doShuffle();
+  }
+
+  async function showCountdown(seconds) {
+    const msgArea = document.getElementById('msg-area');
+    const circumference = 2 * Math.PI * 20;
+
+    for (let i = seconds; i >= 1; i--) {
+      msgArea.innerHTML =
+        '<div class="countdown-ring">' +
+          '<svg width="50" height="50" viewBox="0 0 50 50">' +
+            '<circle cx="25" cy="25" r="20" fill="none" stroke="#1a2a50" stroke-width="4"/>' +
+            '<circle cx="25" cy="25" r="20" fill="none" stroke="#4a9eff" stroke-width="4"' +
+              ' stroke-dasharray="' + circumference + '"' +
+              ' stroke-dashoffset="' + (circumference * (1 - i / seconds)) + '"' +
+              ' stroke-linecap="round" id="cd-arc"/>' +
+          '</svg>' +
+          '<div class="countdown-num">' + i + '</div>' +
+        '</div>' +
+        '<div class="msg-main">Remember the Ace of Spades!</div>' +
+        '<div class="msg-sub">Shuffling in ' + i + ' second' + (i !== 1 ? 's' : '') + '...</div>';
+
+      const arc = document.getElementById('cd-arc');
+      const startOff = circumference * (1 - i / seconds);
+      const endOff = circumference * (1 - (i - 1) / seconds);
+      const t0 = performance.now();
+      await new Promise(resolve => {
+        function step(now) {
+          const t = Math.min((now - t0) / 1000, 1);
+          if (arc) arc.setAttribute('stroke-dashoffset', startOff + (endOff - startOff) * t);
+          if (t < 1) requestAnimationFrame(step);
+          else resolve();
+        }
+        requestAnimationFrame(step);
+      });
+    }
+  }
+
+  async function doShuffle() {
+    gameState = 'shuffle';
+    buildArena('back');
+    setMsg('Follow the Ace!', 'Watch every move...');
+
+    const cfg = LEVELS[getLevel()];
+
+    for (let s = 0; s < cfg.shuffles; s++) {
+      await sleep(cfg.speed * 0.3);
+      let a = Math.floor(Math.random() * 3);
+      let b; do { b = Math.floor(Math.random() * 3); } while (b === a);
+      const goOver = cfg.arcs === 2 ? Math.random() < 0.55 : false;
+      await animSwap(a, b, cfg.speed, goOver);
+      const tmp = logicalOrder[a]; logicalOrder[a] = logicalOrder[b]; logicalOrder[b] = tmp;
+
+      if (cfg.fakeouts && Math.random() < 0.28) {
+        await sleep(cfg.speed * 0.18);
+        let c = Math.floor(Math.random() * 3);
+        let d; do { d = Math.floor(Math.random() * 3); } while (d === c);
+        await animSwap(c, d, cfg.speed * 0.72, false);
+        const t2 = logicalOrder[c]; logicalOrder[c] = logicalOrder[d]; logicalOrder[d] = t2;
+      }
+    }
+
+    gameState = 'pick';
+    buildArena('back');
+    setMsg('Which card is the Ace of Spades?', 'Tap your pick!');
+    setBtns('<button class="btn btn-silver" onclick="resetGame()">Give up</button>');
+  }
+
+  function animSwap(posA, posB, speed, goOver) {
+    return new Promise(resolve => {
+      const cA = cardEls[posA];
+      const cB = cardEls[posB];
+      if (!cA || !cB) { resolve(); return; }
+
+      const startA = POSITIONS[posA];
+      const startB = POSITIONS[posB];
+      const dx = startB - startA;
+      const arena = document.getElementById('card-arena');
+      const topBase = Math.floor((arena.offsetHeight - CARD_H) / 2);
+      const arcA = goOver ? -Math.floor(CARD_H * 0.55) : Math.floor(CARD_H * 0.45);
+      const arcB = goOver ? Math.floor(CARD_H * 0.45) : -Math.floor(CARD_H * 0.55);
+      let start = null;
+
+      cA.style.zIndex = goOver ? 10 : 4;
+      cB.style.zIndex = goOver ? 4 : 10;
+
+      function step(ts) {
+        if (!start) start = ts;
+        const t = Math.min((ts - start) / speed, 1);
+        const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        const sinT = Math.sin(Math.PI * t);
+
+        cA.style.left = (startA + dx * ease) + 'px';
+        cA.style.top = (topBase + arcA * sinT) + 'px';
+        cB.style.left = (startB - dx * ease) + 'px';
+        cB.style.top = (topBase + arcB * sinT) + 'px';
+
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          cA.style.left = startB + 'px'; cA.style.top = topBase + 'px';
+          cB.style.left = startA + 'px'; cB.style.top = topBase + 'px';
+          [cardEls[posA], cardEls[posB]] = [cardEls[posB], cardEls[posA]];
+          resolve();
+        }
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function onPick(e) {
+    if (gameState !== 'pick') return;
+    gameState = 'result';
+    const pickedEl = e.currentTarget;
+    const pickedPos = cardEls.indexOf(pickedEl);
+    const pickedLogical = logicalOrder[pickedPos];
+    const isAce = pickedLogical === 0;
+
+    buildArena('result', pickedPos);
+
+    if (isAce) {
+      wins++; streak++;
+      document.getElementById('wins-el').textContent = wins;
+      document.getElementById('streak-el').textContent = streak;
+      const msgs = [
+        ['All aces!', "Just like Lincoln — you played your cards right!"],
+        ['You found it!', "Shuffle things up — vote for Lincoln!"],
+        ['Correct!', "Lincoln's all aces and so are you!"],
+        ['Nailed it!', "Play your cards right — vote for Lincoln!"],
+      ];
+      const m = msgs[wins % msgs.length];
+      setMsg(m[0], m[1]);
+    } else {
+      losses++; streak = 0;
+      document.getElementById('losses-el').textContent = losses;
+      document.getElementById('streak-el').textContent = streak;
+      const msgs = [
+        ['Not quite!', "The Ace was sneaky — try again!"],
+        ['So close!', "Play your cards right — vote for Lincoln!"],
+        ['Missed it!', "Even Lincoln had hard days — shuffle again!"],
+      ];
+      const m = msgs[losses % msgs.length];
+      setMsg(m[0], m[1]);
+    }
+
+    updateLevelBar();
+    setBtns('<button class="btn btn-primary" onclick="startGame()">Deal Again &#9654;</button><button class="btn btn-silver" onclick="resetGame()">Reset</button>');
+  }
+
+  function resetGame() {
+    wins = 0; losses = 0; streak = 0;
+    ['wins-el', 'losses-el', 'streak-el'].forEach(id => document.getElementById(id).textContent = '0');
+    gameState = 'idle';
+    logicalOrder = [0, 1, 2];
+    buildArena('back');
+    setMsg('Find the Ace of Spades!', 'Can you spot it before the shuffle?');
+    setBtns('<button class="btn btn-primary" onclick="startGame()">Deal Cards &#9654;</button>');
+    updateLevelBar();
+  }
+
+  window.addEventListener('resize', () => {
+    if (gameState === 'idle' || gameState === 'pick') buildArena('back');
+  });
+
+  refreshLayout();
+  logicalOrder = [0, 1, 2];
+  buildArena('back');
+  updateLevelBar();
+</script>
+</body>
+</html>
